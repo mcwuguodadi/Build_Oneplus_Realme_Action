@@ -586,17 +586,18 @@ jobs:
           sed -i '/^config LSM$/,/^help$/{ /^[[:space:]]*default/ { /baseband_guard/! s/lockdown/lockdown,baseband_guard/ } }' ./security/Kconfig
 
           
-      - name: ⚙️ Set SukiSU Ultra (builtin, 内核内置)
+      - name: ⚙️ Set SukiSU Nova (builtin, 内核内置)
         id: ksu_step
         run: |
           cd kernel_workspace
-          echo "正在配置 SukiSU Ultra (builtin)..."
-          curl -LSs "https://raw.githubusercontent.com/SukiSU-Ultra/SukiSU-Ultra/main/kernel/setup.sh" | bash -s builtin
+          echo "正在配置 SukiSU Nova (builtin)..."
+          curl -fLSs --connect-timeout 20 --max-time 90 "https://git.nya.shirkneko.top:20003/shirkneko/SukiSU/raw/branch/main/kernel/setup.sh" | bash -s builtin
           if [ ! -d ./KernelSU ]; then
-            echo "::error::SukiSU setup.sh 未生成 KernelSU 目录，请检查上游脚本或分支参数"
+            echo "::error::SukiSU Nova setup.sh 未生成 KernelSU 目录（下载失败或分支参数错误）"
             exit 1
           fi
           cd ./KernelSU
+          echo "checkout: $(git rev-parse --abbrev-ref HEAD) @ $(git rev-parse --short HEAD)"
           KSU_VERSION=$(git rev-list --count HEAD)
           echo "KSUVER=$KSU_VERSION" >> $GITHUB_ENV
           echo "ksuver=$KSU_VERSION" >> $GITHUB_OUTPUT
@@ -607,7 +608,7 @@ jobs:
         run: |
           cd kernel_workspace
           git clone --depth=200 https://github.com/cctv18/susfs4oki.git susfs4ksu -b oki-android15-6.6
-          # SukiSU Ultra builtin 已接入 SUSFS 的 getpriority uid filter 新接口：
+          # SukiSU Nova builtin 已接入 SUSFS 的 getpriority uid filter 新接口：
           #   susfs_set_priority_uid_filter / susfs_parse_priority_app_strings /
           #   CMD_SUSFS_SET_PRIORITY_UID_FILTER（见 drivers/kernelsu/*，编译期强依赖）
           # 这些符号在旧提交（如 2919a9a / 2026-10-10）中不存在，只有较新的 susfs4oki 才有。
@@ -873,7 +874,7 @@ jobs:
       - name: 📤 Upload AnyKernel3 (上传 Anykernel3)
         uses: actions/upload-artifact@v6
         with:
-         name: AK3_${{ env.KSUVER }}_${{ env.DEVICES_NAME }}_SukiSUUltra
+         name: AK3_${{ env.KSUVER }}_${{ env.DEVICES_NAME }}_SukiSUNova
          path: ./AnyKernel3/*
 
   upload_rekernel:
@@ -1052,7 +1053,7 @@ jobs:
           if [ "${{ github.event.inputs.enable_droidspaces }}" = "true" ]; then
             FEATURES="${FEATURES}- ✅ Droidspaces 容器支持"$'\n'
           fi
-          FEATURES="${FEATURES}- ✅ SukiSU Ultra (builtin, 内核内置驱动)"$'\n'
+          FEATURES="${FEATURES}- ✅ SukiSU Nova (builtin, 内核内置驱动)"$'\n'
           if [ "${{ github.event.inputs.enable_susfs }}" = "true" ]; then
             FEATURES="${FEATURES}- ✅ SUSFS 挂载支持"$'\n'
           fi
@@ -1074,7 +1075,7 @@ jobs:
           ### 📱 SM8750 欧加真通用内核 | 构建信息
 
           - **内核版本**: ${KERNEL_REL} (SM8750 / GKI android15-6.6)
-          - **SukiSU Ultra 版本**: ${KSU_VER} (builtin)
+          - **SukiSU Nova 版本**: ${KSU_VER} (builtin)
           - **编译时间**: ${TIME_FORM}
           - **编译机型**: ${DEVICE_NAME}
           - **内核后缀**: ${KERNEL_SUFFIX}
@@ -1088,18 +1089,18 @@ jobs:
           ${FEATURES}
           ### ⏫️ 更新内容
 
-          - 更新 SukiSU Ultra (builtin) 至最新版本 (${KSU_VER})
+          - 更新 SukiSU Nova (builtin) 至最新版本 (${KSU_VER})
           - 同步上游内核源码
 
           ### 📋 安装方法 | Installation Guide
 
-          1. 本内核驱动为 SukiSU Ultra (builtin)，请配合 SukiSU Ultra 管理器使用；若管理器显示"未工作"，多半是管理器版本与内核 UAPI 不匹配（builtin 分支常见 UAPI 2），请改用与内核同代的管理器（如 v4.2.0 那代）；
+          1. 本内核驱动为 SukiSU Nova (builtin)，请配合 SukiSU Nova 管理器使用（管理器要求内核 UAPI 与管理器 UAPI 一致，当前为 7）；管理器发布页：https://git.nya.shirkneko.top:20003/shirkneko/SukiSU/releases ；
           2. 由于 KernelSU 上游更新了元模块功能，最新版 KSU 管理器需要配合元模块 (metamodule) 才能正常挂载模块。目前的元模块包括 [meta overlayfs](https://github.com/KernelSU-Modules-Repo/meta-overlayfs), [mountify](https://github.com/backslashxx/mountify), [meta magicmount](https://github.com/7a72/meta-magic_mount/) 等。若你是第一次使用 KSU 或刚从旧版 KSU 管理器升级至新版，请先安装一个元模块；
           3. 若启用 Re-Kernel，需刷入配套Re-Kernel模块并配合 NoActive 软件使用，以提升后台冻结能力。
 
           #### 🔗 相关链接
 
-          - SukiSU Ultra 管理器: [SukiSU-Ultra](https://github.com/SukiSU-Ultra/SukiSU-Ultra/releases)
+          - SukiSU Nova 管理器: [SukiSU-Nova](https://git.nya.shirkneko.top:20003/shirkneko/SukiSU/releases)
           - KernelSU Next 管理器: [KernelSU-Next](https://github.com/KernelSU-Next/KernelSU-Next/releases)
           - KernelSU 原版管理器: [KernelSU](https://github.com/tiann/KernelSU/releases)
           - TG频道@qdykernel: [TG频道@qdykernel](https://t.me/qdykernel)
